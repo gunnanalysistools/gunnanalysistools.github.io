@@ -47,7 +47,7 @@ Press **+ matrix transformation** under a shape. A card appears with a 3×3 matr
 `a b c d` are the 2×2 part; `e f` is the shift (translation). Boxes accept expressions (`cos(pi/4)`, `1/2`); a red box means it couldn't be read, and the last good value is used.
 
 - The card works out the **type** of transformation from the numbers. Tick **Show transformation name** to display it on the card and on the graph.
-- **Presets…** fills in common matrices. ▶ animates from "nothing" to the full transformation.
+- **Presets…** (just under the matrix) fills in a transformation type; sliders set its amount (angle, scale, shift…). Editing the matrix by hand leaves preset mode. ▶ animates from "nothing" to the full transformation.
 - **Dashed paths** draws a line from each point to its image (always on for matrices that flatten onto a line).
 - Add several transformations to one shape to **chain** them: each applies to the previous one's result.
 - The colored circle hides/shows the original or each image.
@@ -86,7 +86,7 @@ A shift on a rotation or dilation is converted into its fixed point ("about (1, 
 - State autosaves to `localStorage` (key `matrix-grapher-v2`).
 
 ### Extending
-To recognize a new kind of matrix, add a branch in `classifyLinear` in `math.js` and a test in `tests/math.test.js`. To add a preset, add to `PRESETS` in `app.js`.
+To recognize a new kind of matrix, add a branch in `classifyLinear` in `math.js` and a test in `tests/math.test.js`. To add a preset, add a `P(label, params, build)` entry to `PRESETS` in `app.js`.
 
 ## Status and known limitations
 
@@ -97,3 +97,9 @@ To recognize a new kind of matrix, add a branch in `classifyLinear` in `math.js`
 
 ## Ideas for next steps
 Undo/redo, dark mode, share via URL, draggable basis vectors (î, ĵ), unit-square/grid-warp view, composite matrix of a chain, inverse matrix, vector arrows.
+
+## Saving
+
+Your work autosaves in the browser. 💾 downloads the project as a `.matrix.json` file; 📂 opens one (replacing the current graph).
+
+The **Add a preset shape…** dropdown above the list drops in a square, rectangle, triangle, etc. as an ordinary editable polygon. To add one, extend `SHAPES` in `app.js`.

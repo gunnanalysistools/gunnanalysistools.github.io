@@ -15,7 +15,7 @@ button { font: inherit; cursor: pointer; }
 #app { display: flex; height: 100%; }
 
 /* ---------- sidebar ---------- */
-#sidebar { width: 410px; min-width: 320px; display: flex; flex-direction: column; background: #fff; border-right: 1px solid var(--border); z-index: 2; }
+#sidebar { width: 460px; min-width: 320px; display: flex; flex-direction: column; background: #fff; border-right: 1px solid var(--border); z-index: 2; }
 #topbar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px; border-bottom: 1px solid var(--border); flex: none; }
 #topbar .title { font-weight: 700; font-size: 18px; flex: 1; }
 #addBtn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; width: 36px; height: 36px; padding: 0; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
@@ -51,7 +51,14 @@ button { font: inherit; cursor: pointer; }
 .tfhead .dot { flex: none; width: 20px; height: 20px; min-width: 20px; border-radius: 50%; border: 3px solid var(--c); background: var(--c); padding: 0; }
 .tfhead .dot.off { background: #fff; }
 .tftitle { flex: 1; min-width: 0; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--muted); }
-.presets { border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; background: #fff; font: 600 13px inherit; color: var(--muted); max-width: 104px; min-width: 0; flex-shrink: 1; }
+.presets { border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; background: #fff; font: 600 13px inherit; color: var(--muted); max-width: 100%; min-width: 0; }
+.prow { margin-top: 14px; }
+.psliders { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.psliders:empty { display: none; }
+.pslider { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.pslider .pname { width: 44px; }
+.pslider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.pval { width: 48px; text-align: right; font: 600 13px "Courier New", monospace; }
 .play { flex: none; min-width: 28px; border: 1px solid var(--border); background: #fff; border-radius: 50%; width: 28px; height: 28px; font-size: 10px; padding: 0; color: var(--accent); }
 .play:hover { background: var(--accent-soft); }
 .play.on { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -59,8 +66,8 @@ button { font: inherit; cursor: pointer; }
 .tfdel:hover { color: var(--danger); background: #fdeef0; }
 .mrow { display: flex; margin: 22px 0 8px; }
 .bracket { border-left: 2px solid var(--text); border-right: 2px solid var(--text); border-radius: 6px; padding: 8px 12px; }
-.mgrid { display: grid; grid-template-columns: repeat(3, 60px); gap: 10px; }
-.mgrid input { width: 100%; padding: 6px 4px; text-align: center; font: 600 15px "Courier New", monospace; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); outline: 0; }
+.mgrid { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
+.mgrid input { width: 100%; padding: 6px 4px; text-align: center; font: 600 13px "Courier New", monospace; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); outline: 0; }
 .mgrid input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .mgrid input.shift { background: #f8f7fc; }
 .mgrid input.bad { border-color: var(--danger); background: #fff3f5; }
@@ -92,3 +99,8 @@ dialog code { background: var(--accent-soft); padding: 1px 6px; border-radius: 5
   #sidebar { width: 100%; height: 50%; border-right: 0; border-top: 1px solid var(--border); }
   #graph { height: 50%; flex: none; }
 }
+
+.symopt { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.symopt input { accent-color: var(--accent); margin: 0; }
+#shapeBar { padding: 8px 18px; border-bottom: 1px solid var(--border); flex: none; }
+#shapePick { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; background: #fff; font: 600 13px inherit; color: var(--muted); }

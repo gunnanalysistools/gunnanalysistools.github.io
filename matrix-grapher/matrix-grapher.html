@@ -15,8 +15,14 @@
           <button id="addBtn" title="Add a new shape">+</button>
         </div>
         <div class="title">Matrix Grapher</div>
+        <button id="saveBtn" class="icon-btn" title="Save project to a file" aria-label="Save project">💾</button>
+        <button id="openBtn" class="icon-btn" title="Open a saved project" aria-label="Open project">📂</button>
+        <input type="file" id="openFile" accept=".json,application/json" hidden>
         <button id="helpBtn" class="icon-btn" title="Help">?</button>
       </header>
+      <div id="shapeBar">
+        <select id="shapePick" title="Add a preset shape"><option value="">Add a preset shape…</option></select>
+      </div>
       <div id="list"></div>
     </aside>
 

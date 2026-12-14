@@ -203,16 +203,18 @@
   }
 
   /* ---------- saving ---------- */
+  function serialize() {
+    const items = state.items.map(i => ({
+      id: i.id, kind: 'expr', text: i.text, color: i.color, visible: i.visible,
+      transforms: i.transforms.map(t => ({ id: t.id, visible: t.visible, raw: t.raw, showName: t.showName, paths: t.paths })),
+    }));
+    return { items, nextId: state.nextId, colorIdx: state.colorIdx, view: state.view, snap: state.snap };
+  }
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try {
-        const items = state.items.map(i => ({
-          id: i.id, kind: 'expr', text: i.text, color: i.color, visible: i.visible,
-          transforms: i.transforms.map(t => ({ id: t.id, visible: t.visible, raw: t.raw, showName: t.showName, paths: t.paths })),
-        }));
-        localStorage.setItem(STORE_KEY, JSON.stringify({ items, nextId: state.nextId, colorIdx: state.colorIdx, view: state.view, snap: state.snap }));
-      } catch (e) { /* storage unavailable: ignore */ }
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(serialize())); }
+      catch (e) { /* storage unavailable: ignore */ }
     }, 250);
   }
 
@@ -256,19 +258,30 @@
     return b;
   }
 
+  // Presets are transformation types only. `params` become sliders; `build` turns slider values into matrix entries.
+  const rnd = v => String(+(Math.round(v * 1e4) / 1e4) + 0);   // tidy number string, no "-0"
+  const P = (label, params, build, sym) => ({ label, params, build, sym });
+  const ANGLE = { name: 'angle', min: -360, max: 360, step: 1, def: 90, unit: '°' };
+  const SCALE = (name, def) => ({ name, min: -5, max: 5, step: 0.1, def, unit: '' });
+  const SHIFT = name => ({ name, min: -10, max: 10, step: 0.5, def: 3, unit: '' });
+  const M = (a, b, c, d, e = 0, f = 0) => ({ a: rnd(a), b: rnd(b), c: rnd(c), d: rnd(d), e: rnd(e), f: rnd(f) });
   const PRESETS = [
-    ['Rotate 90°', { a: '0', b: '-1', c: '1', d: '0' }],
-    ['Rotate 180°', { a: '-1', b: '0', c: '0', d: '-1' }],
-    ['Rotate 45°', { a: 'cos(pi/4)', b: '-sin(pi/4)', c: 'sin(pi/4)', d: 'cos(pi/4)' }],
-    ['Reflect over x-axis', { a: '1', b: '0', c: '0', d: '-1' }],
-    ['Reflect over y-axis', { a: '-1', b: '0', c: '0', d: '1' }],
-    ['Reflect over y = x', { a: '0', b: '1', c: '1', d: '0' }],
-    ['Dilate ×2', { a: '2', b: '0', c: '0', d: '2' }],
-    ['Stretch x ×2', { a: '2', b: '0', c: '0', d: '1' }],
-    ['Shear (horizontal)', { a: '1', b: '1', c: '0', d: '1' }],
-    ['Project onto x-axis', { a: '1', b: '0', c: '0', d: '0' }],
-    ['Project onto y = x', { a: '0.5', b: '0.5', c: '0.5', d: '0.5' }],
-    ['Translate (3, 2)', { a: '1', b: '0', c: '0', d: '1', e: '3', f: '2' }],
+    P('Rotate', [ANGLE], ([t]) => { const r = t * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return M(c, -s, s, c); },
+      // optional "show cos/sin" view: the entries as expressions (degrees converted to radians)
+      ([t]) => { const x = '(' + rnd(t) + '*pi/180)'; return { a: 'cos' + x, b: '-sin' + x, c: 'sin' + x, d: 'cos' + x, e: '0', f: '0' }; }),
+    P('Reflect over x-axis', [], () => M(1, 0, 0, -1)),
+    P('Reflect over y-axis', [], () => M(-1, 0, 0, 1)),
+    P('Reflect over y = x', [], () => M(0, 1, 1, 0)),
+    P('Reflect over y = −x', [], () => M(0, -1, -1, 0)),
+    P('Dilate', [SCALE('scale', 2)], ([k]) => M(k, 0, 0, k)),
+    P('Stretch x', [SCALE('factor', 2)], ([k]) => M(k, 0, 0, 1)),
+    P('Stretch y', [SCALE('factor', 2)], ([k]) => M(1, 0, 0, k)),
+    P('Shear (horizontal)', [SCALE('amount', 1)], ([k]) => M(1, k, 0, 1)),
+    P('Shear (vertical)', [SCALE('amount', 1)], ([k]) => M(1, 0, k, 1)),
+    P('Project onto x-axis', [], () => M(1, 0, 0, 0)),
+    P('Project onto y-axis', [], () => M(0, 0, 0, 1)),
+    P('Project onto y = x', [], () => M(0.5, 0.5, 0.5, 0.5)),
+    P('Translate', [SHIFT('x'), SHIFT('y')], ([x, y]) => M(1, 0, 0, 1, x, y)),
   ];
 
   function updateTfInfo(card, tf) {
@@ -308,15 +321,36 @@
     const br = el('div', 'bracket'); br.append(grid);
     const sel = el('select', 'presets');
     sel.append(new Option('Presets…', ''));
-    PRESETS.forEach(([label], i) => sel.append(new Option(label, i)));
-    sel.onchange = () => {
-      if (sel.value === '') return;
-      tf.raw = Object.assign(IDENTITY_RAW(), PRESETS[sel.value][1]); sel.value = '';
+    PRESETS.forEach(({ label }, i) => sel.append(new Option(label, i)));
+    const sliders = el('div', 'psliders');
+    let showSym = false;   // off by default so the cos/sin layout isn't given away
+    const applyPreset = (p, vals) => {
+      tf.raw = Object.assign(IDENTITY_RAW(), showSym && p.sym ? p.sym(vals) : p.build(vals));
       readMatrix(tf);
       grid.querySelectorAll('input').forEach(inp => { inp.value = tf.raw[inp.dataset.k]; });
       updateTfInfo(card, tf); draw(); scheduleSave();
     };
-    head.insertBefore(sel, play);
+    sel.onchange = () => {
+      sliders.innerHTML = ''; showSym = false;
+      if (sel.value === '') return;
+      const p = PRESETS[sel.value], vals = p.params.map(q => q.def);
+      p.params.forEach((q, i) => {
+        const lab = el('label', 'pslider'), r = el('input'), out = el('span', 'pval');
+        r.type = 'range'; r.min = q.min; r.max = q.max; r.step = q.step; r.value = q.def;
+        const show = () => { out.textContent = rnd(vals[i]) + q.unit; };
+        r.oninput = () => { vals[i] = +r.value; show(); applyPreset(p, vals); };
+        show(); lab.append(el('span', 'pname', q.name), r, out); sliders.append(lab);
+      });
+      if (p.sym) {
+        const l = el('label', 'symopt'), c = el('input'); c.type = 'checkbox';
+        c.onchange = () => { showSym = c.checked; applyPreset(p, vals); };
+        l.append(c, ' Show cos / sin in the matrix'); sliders.append(l);
+      }
+      applyPreset(p, vals);
+    };
+    // typing in the matrix by hand leaves preset mode
+    grid.addEventListener('input', e => { if (e.isTrusted) { sel.value = ''; sliders.innerHTML = ''; } });
+    const prow = el('div', 'prow'); prow.append(sel, sliders);
     const mrow = el('div', 'mrow'); mrow.append(br);
 
     const opts = el('div', 'tfopts');
@@ -327,7 +361,7 @@
     };
     opts.append(mkOpt('Show name', 'showName'), mkOpt('Dashed paths', 'paths'));
 
-    card.append(head, mrow, el('div', 'tname'), el('div', 'tdet'), opts);
+    card.append(head, mrow, prow, el('div', 'tname'), el('div', 'tdet'), opts);
     updateTfInfo(card, tf);
     card._play = play; card._tf = tf;
     return card;
@@ -391,6 +425,27 @@
     if (!last || last.text.trim()) { state.items.push(newExpr('')); renderList(); }
     const rows = listEl.querySelectorAll('.expr-input'); rows[rows.length - 1].focus();
   };
+  const SHAPES = [
+    ['Square', '[(0,0),(2,0),(2,2),(0,2)]'],
+    ['Rectangle', '[(0,0),(4,0),(4,2),(0,2)]'],
+    ['Triangle', '[(0,0),(4,0),(2,3)]'],
+    ['Right triangle', '[(0,0),(3,0),(0,4)]'],
+    ['Parallelogram', '[(0,0),(4,0),(5,2),(1,2)]'],
+    ['Trapezoid', '[(0,0),(4,0),(3,2),(1,2)]'],
+    ['Kite', '[(0,0),(2,1),(0,4),(-2,1)]'],
+    ['Pentagon', '[(0,2),(1.9,0.6),(1.2,-1.6),(-1.2,-1.6),(-1.9,0.6)]'],
+    ['Hexagon', '[(2,0),(1,1.7),(-1,1.7),(-2,0),(-1,-1.7),(1,-1.7)]'],
+    ['Line segment', '[(0,0),(3,2)]'],
+  ];
+  const pick = $('shapePick');
+  SHAPES.forEach(([n], i) => pick.append(new Option(n, i)));
+  pick.onchange = () => {
+    if (pick.value === '') return;
+    const text = SHAPES[pick.value][1]; pick.value = '';
+    const last = state.items[state.items.length - 1];
+    if (last && !last.text.trim()) { state.items.pop(); }   // reuse the empty row at the end
+    state.items.push(newExpr(text)); renderList();
+  };
   $('helpBtn').onclick = () => $('help').showModal();
 
   /* ---------- animation ---------- */
@@ -449,7 +504,7 @@
     const [sx, sy] = posOf(e), w = toWorld(sx, sy);
     const h = hitHandle(sx, sy);
     if (h && h.draggable) drag = { type: 'handle', h, item: h.item };
-    else if (!h && hitShape(w)) { const it = hitShape(w); drag = { type: 'shape', item: it, start: snapPt(w), orig: it._g.pts.map(p => p.slice()) }; }
+    else if (!h && hitShape(w)) { const it = hitShape(w); drag = { type: 'shape', item: it, start: w.slice(), orig: it._g.pts.map(p => p.slice()) }; }
     else drag = { type: 'pan', sx, sy, ox: state.view.ox, oy: state.view.oy };
   });
   cv.addEventListener('pointermove', e => {
@@ -459,7 +514,9 @@
       else if (drag.type === 'handle') {
         const p = snapPt(w); drag.item._g.pts[drag.h.idx] = p; drag.h.p = p; syncText(drag.item);
       } else if (drag.type === 'shape') {
-        const cur = snapPt(w), dx = cur[0] - drag.start[0], dy = cur[1] - drag.start[1];
+        // move by the raw mouse delta, then snap the shape's first vertex to the grid so the shape itself lands on grid points
+        let dx = w[0] - drag.start[0], dy = w[1] - drag.start[1];
+        if (state.snap) { const o = drag.orig[0], t = snapPt([o[0] + dx, o[1] + dy]); dx = t[0] - o[0]; dy = t[1] - o[1]; }
         drag.item._g.pts = drag.orig.map(p => [parseFloat((p[0] + dx).toFixed(6)), parseFloat((p[1] + dy).toFixed(6))]);
         syncText(drag.item);
       }
@@ -491,8 +548,11 @@
 
   /* ---------- startup ---------- */
   function loadSaved() {
+    try { return applyData(JSON.parse(localStorage.getItem(STORE_KEY))); }
+    catch (e) { return false; }   // ignore corrupt storage
+  }
+  function applyData(s) {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY));
       if (s && Array.isArray(s.items) && s.items.length) {
         state.items = s.items.map(i => {
           const it = { id: i.id, kind: 'expr', text: i.text || '', color: i.color, visible: i.visible !== false, transforms: [] };
@@ -508,9 +568,28 @@
         state.snap = s.snap !== false;
         return true;
       }
-    } catch (e) { /* ignore corrupt storage */ }
+    } catch (e) { /* bad data */ }
     return false;
   }
+
+  /* ---------- save / open project files ---------- */
+  $('saveBtn').onclick = () => {
+    const name = (prompt('Name this project:', 'my-project') || '').trim();
+    if (!name) return;
+    const blob = new Blob([JSON.stringify({ app: 'matrix-grapher', ...serialize() }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name.replace(/[^\w .-]/g, '_') + '.matrix.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('openBtn').onclick = () => $('openFile').click();
+  $('openFile').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    f.text().then(txt => {
+      if (!applyData(JSON.parse(txt))) throw 0;
+      $('snap').checked = state.snap; renderList(); draw();
+    }).catch(() => alert('Sorry, that file is not a Matrix Grapher project.'));
+  };
+
   function loadDemo() {
     const tri = newExpr('[(1,1),(4,1),(1,3)]');
     const tf = newTransform({ a: '0', b: '-1', e: '0', c: '1', d: '0', f: '0' });
