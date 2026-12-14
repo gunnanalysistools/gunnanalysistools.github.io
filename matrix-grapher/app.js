@@ -6,7 +6,7 @@
   const PALETTE = ['#c74440', '#2d70b3', '#388c46', '#6042a6', '#fa7e19', '#000000'];
   const STORE_KEY = 'matrix-grapher-v2';
   const $ = id => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d'), listEl = $('list');
+  const cv = $('cv'), ctx = cv.getContext('2d'), listEl = $('list'), addBtn = $('addBtn');
 
   const state = { items: [], nextId: 1, colorIdx: 0, snap: true, view: { ox: 0, oy: 0, scale: 50 } };
   let W = 0, H = 0;
@@ -106,14 +106,14 @@
       for (let i = Math.ceil(x0 / step); i * step <= x1; i++) { const sx = Math.round(v.ox + i * step * v.scale) + .5; line(sx, 0, sx, H); }
       for (let i = Math.ceil(y0 / step); i * step <= y1; i++) { const sy = Math.round(v.oy - i * step * v.scale) + .5; line(0, sy, W, sy); }
     };
-    sweep(g.minor, '#f0eef6');
-    sweep(g.major, '#dcd9e6');
-    ctx.strokeStyle = '#59546e'; ctx.lineWidth = 1.5;
+    sweep(g.minor, GRAPH.minor);
+    sweep(g.major, GRAPH.major);
+    ctx.strokeStyle = GRAPH.axis; ctx.lineWidth = 1.5;
     line(0, Math.round(v.oy) + .5, W, Math.round(v.oy) + .5);
     line(Math.round(v.ox) + .5, 0, Math.round(v.ox) + .5, H);
-    ctx.font = '600 12px "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.fillStyle = '#6b6780';
+    ctx.font = GRAPH.font; ctx.fillStyle = GRAPH.label;
     const ay = Math.min(Math.max(v.oy, 14), H - 20), ax = Math.min(Math.max(v.ox, 34), W - 6);
-    const halo = (t, x, y) => { ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); };
+    const halo = (t, x, y) => GRAPH.text(ctx, t, x, y);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (let i = Math.ceil(x0 / g.major); i * g.major <= x1; i++) {
       if (i === 0) continue;
@@ -220,11 +220,8 @@
 
   /* ---------- sidebar ---------- */
   function renumber() {
-    const last = state.items[state.items.length - 1];
     state.items.forEach((it, i) => {
-      const r = rowEls.get(it.id); if (!r) return;
-      r.querySelector('.num').textContent = i + 1;
-      r.classList.toggle('blank', it === last && !it.text.trim());   // the always-present empty row has nothing to delete
+      const r = rowEls.get(it.id); if (r) r.querySelector('.num').textContent = i + 1;
     });
   }
 
@@ -319,7 +316,7 @@
     // third row of the homogeneous matrix is always 0 0 1
     ['0', '0', '1'].forEach(t => grid.append(el('span', 'fixed', t)));
     const br = el('div', 'bracket'); br.append(grid);
-    const sel = el('select', 'presets');
+    const sel = el('select', 'select presets');
     sel.append(new Option('Presets…', ''));
     PRESETS.forEach(({ label }, i) => sel.append(new Option(label, i)));
     const sliders = el('div', 'psliders');
@@ -389,15 +386,15 @@
     inp.addEventListener('input', () => {
       it.text = inp.value; it._g = parseGeometry(it.text);
       setStatus(it); draw(); scheduleSave();
-      if (state.items[state.items.length - 1] === it && it.text.trim()) addRowAtEnd(newExpr(''));
-      renumber();
     });
     inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { const nx = row.nextElementSibling; if (nx) nx.querySelector('.expr-input').focus(); }
+      if (e.key !== 'Enter') return;
+      const nx = row.nextElementSibling;
+      if (nx && nx !== addBtn) nx.querySelector('.expr-input').focus(); else addShape();
     });
     const status = el('div', 'status');
     const tfs = el('div', 'tfs');
-    const add = el('button', 'addtf', '+ Matrix transformation');
+    const add = el('button', 'add-btn addtf', '+ Matrix transformation');
     add.onclick = () => { const tf = newTransform(); it.transforms.push(tf); renderTfs(it); draw(); scheduleSave(); const f = tfs.lastChild.querySelector('input'); if (f) f.select(); };
     body.append(inp, status, tfs, add);
     row.append(gut, body, delButton(it));
@@ -407,24 +404,22 @@
   function mountRow(it) {
     const row = buildRow(it);
     rowEls.set(it.id, row);
-    listEl.append(row);
+    listEl.insertBefore(row, addBtn);
     renderTfs(it); setStatus(it); renumber();
   }
-  function addRowAtEnd(it) { state.items.push(it); mountRow(it); }
 
   function renderList() {
-    listEl.innerHTML = ''; rowEls.clear();
-    const last = state.items[state.items.length - 1];
-    if (!last || last.text.trim()) state.items.push(newExpr(''));
+    rowEls.forEach(r => r.remove()); rowEls.clear();
     state.items.forEach(mountRow);
     draw(); scheduleSave();
   }
 
-  $('addBtn').onclick = () => {
+  function addShape() {
     const last = state.items[state.items.length - 1];
     if (!last || last.text.trim()) { state.items.push(newExpr('')); renderList(); }
     const rows = listEl.querySelectorAll('.expr-input'); rows[rows.length - 1].focus();
-  };
+  }
+  addBtn.onclick = addShape;
   const SHAPES = [
     ['Square', '[(0,0),(2,0),(2,2),(0,2)]'],
     ['Rectangle', '[(0,0),(4,0),(4,2),(0,2)]'],
@@ -533,16 +528,16 @@
   cv.addEventListener('wheel', e => {
     e.preventDefault();
     const [sx, sy] = posOf(e);
-    zoomAt(sx, sy, Math.exp(-e.deltaY * 0.0015));
+    zoomAt(sx, sy, GRAPH.wheelFactor(e));
   }, { passive: false });
 
   function zoomAt(sx, sy, k) {
-    const v = state.view, ns = Math.min(5000, Math.max(2, v.scale * k)), r = ns / v.scale;
+    const v = state.view, ns = GRAPH.clampScale(v.scale * k), r = ns / v.scale;
     v.ox = sx - (sx - v.ox) * r; v.oy = sy - (sy - v.oy) * r; v.scale = ns;
     draw(); scheduleSave();
   }
-  $('zoomIn').onclick = () => zoomAt(W / 2, H / 2, 1.3);
-  $('zoomOut').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.3);
+  $('zoomIn').onclick = () => zoomAt(W / 2, H / 2, GRAPH.zoomStep);
+  $('zoomOut').onclick = () => zoomAt(W / 2, H / 2, 1 / GRAPH.zoomStep);
   $('home').onclick = () => { state.view = { ox: W / 2, oy: H / 2, scale: 50 }; draw(); scheduleSave(); };
   $('snap').onchange = e => { state.snap = e.target.checked; scheduleSave(); };
 

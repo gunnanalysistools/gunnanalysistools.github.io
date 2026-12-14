@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matrix Grapher</title>
+  <link rel="stylesheet" href="../theme.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,28 +12,25 @@
     <aside id="sidebar">
       <header id="topbar">
         <a id="backBtn" class="icon-btn" href="../index.html" title="Back to home" aria-label="Back to home">←</a>
-        <div id="addWrap">
-          <button id="addBtn" title="Add a new shape">+</button>
-        </div>
-        <div class="title">Matrix Grapher</div>
+        <h1 class="title">Matrix Grapher</h1>
         <button id="saveBtn" class="icon-btn" title="Save project to a file" aria-label="Save project">💾</button>
         <button id="openBtn" class="icon-btn" title="Open a saved project" aria-label="Open project">📂</button>
         <input type="file" id="openFile" accept=".json,application/json" hidden>
-        <button id="helpBtn" class="icon-btn" title="Help">?</button>
+        <button id="helpBtn" class="icon-btn" title="Help" aria-label="Help">?</button>
       </header>
-      <div id="shapeBar">
-        <select id="shapePick" title="Add a preset shape"><option value="">Add a preset shape…</option></select>
+      <div class="toolbar">
+        <select id="shapePick" class="select" title="Add a preset shape"><option value="">Add a preset shape…</option></select>
       </div>
-      <div id="list"></div>
+      <div id="list" class="list"><button id="addBtn" class="add-btn">+ Add shape</button></div>
     </aside>
 
     <main id="graph">
       <canvas id="cv"></canvas>
-      <label id="snapBox"><input type="checkbox" id="snap" checked> Snap to grid</label>
-      <div id="zoomCol">
+      <label id="snapBox" class="float-box"><input type="checkbox" id="snap" checked> Snap to grid</label>
+      <div class="zoom-col">
         <button id="zoomIn" title="Zoom in">+</button>
         <button id="zoomOut" title="Zoom out">−</button>
-        <button id="home" title="Reset view">⌂</button>
+        <button id="home" title="Reset view" aria-label="Reset view">⌂</button>
       </div>
     </main>
   </div>
@@ -41,7 +39,7 @@
     <h2>How to use Matrix Grapher</h2>
     <h3>1. Make a shape</h3>
     <ul>
-      <li>Type it in a row: a point <code>(2, 3)</code>, a polygon <code>[(0,0),(3,0),(0,2)]</code>, or a line <code>y=2x+1</code>, <code>x=3</code>, <code>2x+3y=6</code>.</li>
+      <li>Press <b>+ Add shape</b> and type: a point <code>(2, 3)</code>, a polygon <code>[(0,0),(3,0),(0,2)]</code>, or a line <code>y=2x+1</code>, <code>x=3</code>, <code>2x+3y=6</code>.</li>
       <li>Drag its points (or the whole polygon) on the graph to move it.</li>
     </ul>
     <h3>2. Transform it</h3>
@@ -58,6 +56,7 @@
     <form method="dialog"><button class="primary">Got it</button></form>
   </dialog>
 
+  <script src="../graph.js"></script>
   <script src="math.js"></script>
   <script src="app.js"></script>
 </body>
