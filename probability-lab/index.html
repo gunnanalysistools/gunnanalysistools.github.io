@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probability Lab</title>
+  <script>try { const t = localStorage.getItem('probability-lab.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <header id="topbar">
+        <a class="icon-btn" href="../index.html" title="Back to home" aria-label="Back to home">←</a>
+        <h1 class="title">Probability Lab</h1>
+        <button id="theme-btn" class="icon-btn"></button>
+        <button id="help-btn" class="icon-btn" title="Help" aria-label="Help">?</button>
+      </header>
+
+      <div class="toolbar modes" role="tablist" aria-label="Mode">
+        <button id="mode-explore" class="btn mode active" role="tab" aria-selected="true">Explore</button>
+        <button id="mode-quiz" class="btn mode" role="tab" aria-selected="false">Quiz</button>
+      </div>
+
+      <div class="toolbar scoreboard quiz-only">
+        <div><span>Score</span><b id="q-score">0</b></div>
+        <div><span>Round</span><b id="q-round">0</b></div>
+        <div><span>Streak</span><b id="q-streak">0</b></div>
+        <div><span>Best streak</span><b id="q-best">0</b></div>
+      </div>
+
+      <nav id="problem-list" class="list plist explore-only" aria-label="Problems"></nav>
+    </aside>
+
+    <main id="graph">
+    <section class="workspace">
+      <article class="card problem-card">
+        <div class="eyebrow" id="p-category"></div>
+        <h1 id="p-title"></h1>
+        <p id="p-text" class="problem-text"></p>
+        <div id="p-params" class="params explore-only"></div>
+      </article>
+
+      <article class="card quiz-card quiz-only">
+        <h3>Your answer</h3>
+        <p class="muted">Enter the exact probability as a fraction. It doesn't need to be simplified. A correct answer scores 100 and builds your streak. A close answer earns partial points.</p>
+        <div class="answer-row">
+          <span class="answer-p">P =</span>
+          <div class="frac-input">
+            <input id="ans-num" type="text" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Numerator">
+            <span class="frac-bar"></span>
+            <input id="ans-den" type="text" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Denominator">
+          </div>
+          <span id="ans-preview" class="ans-preview"></span>
+        </div>
+        <p id="ans-error" class="ans-error" role="alert" hidden></p>
+        <div class="quiz-actions">
+          <button id="guess-btn" class="btn primary">Check answer</button>
+          <button id="next-btn" class="btn primary" hidden>Next problem →</button>
+        </div>
+        <div id="quiz-result" class="quiz-result" hidden></div>
+      </article>
+
+      <div class="grid2">
+        <article id="sim-card" class="card lockable">
+          <div class="card-head"><h3>Simulation</h3></div>
+          <div id="stage" class="stage"></div>
+          <div id="caption" class="caption"></div>
+          <div class="controls">
+            <button id="btn-once" class="btn">Run once</button>
+            <button id="btn-play" class="btn primary">▶ Play</button>
+            <select id="speed" class="btn" aria-label="Speed"></select>
+            <button id="btn-1000" class="btn">+1,000</button>
+            <button id="btn-reset" class="btn ghost">Reset</button>
+          </div>
+          <div class="lock-overlay"><p>🔒 Check your answer to unlock the simulator</p></div>
+        </article>
+
+        <article id="stats-card" class="card">
+          <div class="card-head">
+            <h3>Results</h3>
+            <label class="toggle explore-only"><input type="checkbox" id="show-exact"> Show exact answer</label>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>Trials</span><b id="st-trials">0</b></div>
+            <div class="stat"><span>Yes</span><b id="st-hits">0</b></div>
+            <div class="stat"><span>Simulated</span><b id="st-emp">—</b></div>
+            <div class="stat"><span>Exact</span><b id="st-exact">?</b></div>
+          </div>
+          <canvas id="chart" aria-label="Experimental probability over trials"></canvas>
+          <div class="recent-wrap"><span>Recent trials</span><div id="recent" class="recent"></div></div>
+        </article>
+      </div>
+
+      <article id="solution-card" class="card lockable">
+        <div class="card-head">
+          <h3>Step-by-step solution</h3>
+          <div class="sol-actions">
+            <button id="btn-next-step" class="btn primary">Start solution</button>
+            <button id="btn-all-steps" class="btn ghost">Show all</button>
+          </div>
+        </div>
+        <details class="concepts">
+          <summary>Formulas &amp; vocabulary for this problem</summary>
+          <dl id="concept-list" class="concept-list"></dl>
+        </details>
+        <p id="steps-empty" class="muted">Make a prediction first, then walk through the reasoning one step at a time.</p>
+        <ol id="steps" class="steps"></ol>
+        <div class="lock-overlay"><p>🔒 Check your answer to see the solution</p></div>
+      </article>
+    </section>
+    </main>
+  </div>
+
+  <dialog id="help">
+    <h2>How to use Probability Lab</h2>
+    <h3>Explore</h3>
+    <ul>
+      <li>Pick a problem on the left and change its numbers.</li>
+      <li>Run the simulation and watch the experimental probability settle toward the exact one.</li>
+      <li>Walk through the solution one step at a time.</li>
+    </ul>
+    <h3>Quiz</h3>
+    <ul>
+      <li>Enter the exact probability as a fraction. Checking your answer unlocks the simulator and the solution.</li>
+    </ul>
+    <form method="dialog"><button class="primary">Got it</button></form>
+  </dialog>
+
+  <script src="js/math.js"></script>
+  <script src="js/problems.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
